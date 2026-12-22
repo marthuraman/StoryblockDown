@@ -54,7 +54,9 @@ function Preview({ video }: { video: Video }) {
       </div>
       <p className="mt-3 text-sm text-muted">
         {playable
-          ? "The preview may carry a watermark. The file you download doesn’t."
+          ? video.canDownloadOriginal
+            ? "The preview may carry a watermark. The file you download doesn’t."
+            : "The preview may carry a watermark. Without Storyblocks API keys, downloads are this preview file."
           : "There’s no preview to play for this clip. You can still download it."}
       </p>
     </div>

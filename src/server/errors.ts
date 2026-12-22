@@ -8,7 +8,7 @@ const RESPONSES: Record<ErrorCode, { status: number; message: string }> = {
   invalid_url: { status: 400, message: "Paste a Storyblocks video link." },
   cross_site_request: { status: 403, message: "Requests from other sites aren’t accepted." },
   rate_limited: { status: 429, message: "Too many requests. Wait a moment, then try again." },
-  sign_in_required: { status: 401, message: "Enter your access key to download original files." },
+  sign_in_required: { status: 401, message: "Enter your access key to download files." },
   invalid_access_key: {
     status: 401,
     message: "That access key isn’t valid. Check it and try again.",
@@ -16,7 +16,7 @@ const RESPONSES: Record<ErrorCode, { status: number; message: string }> = {
   not_configured: {
     status: 503,
     message:
-      "This deployment has no working Storyblocks API keys yet. Whoever runs it needs to add them.",
+      "This deployment’s Storyblocks API keys aren’t set up correctly. Whoever runs it needs to fix them — or remove both keys to run without the API.",
   },
   downloads_not_configured: {
     status: 503,

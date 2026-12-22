@@ -2,6 +2,7 @@ import "server-only";
 import { ApiError } from "@/server/errors";
 
 const OFFICIAL_ORIGIN = "https://api.storyblocks.com";
+const OFFICIAL_PAGE_ORIGIN = "https://www.storyblocks.com";
 const ACCESS_ENTRY = /^([\w.-]{1,64}):([0-9a-f]{64})$/;
 
 export interface StoryblocksConfig {
@@ -36,13 +37,43 @@ export function storyblocksConfig(): StoryblocksConfig {
   return { origin: apiOrigin(), publicKey, privateKey, projectId };
 }
 
+export type StoryblocksMode = "api" | "page";
+
+/**
+ * Both keys present means the signed Storyblocks API; neither means the app reads the
+ * clip's public page instead. One key without the other is a setup mistake, not a mode.
+ */
+export function storyblocksMode(): StoryblocksMode {
+  const publicKey = read("STORYBLOCKS_PUBLIC_KEY");
+  const privateKey = read("STORYBLOCKS_PRIVATE_KEY");
+  if (publicKey && privateKey) return "api";
+  if (!publicKey && !privateKey) return "page";
+  throw new ApiError("not_configured", {
+    detail:
+      "Set both STORYBLOCKS_PUBLIC_KEY and STORYBLOCKS_PRIVATE_KEY, or remove both to run without the API",
+  });
+}
+
+/**
+ * Where clip pages are read from. The automated tests point this at a stand-in;
+ * any other override host is refused, so a mistyped variable can't send requests
+ * somewhere unexpected.
+ */
+export function pageOrigin(): string {
+  return testOriginOverride() ?? OFFICIAL_PAGE_ORIGIN;
+}
+
 /**
  * The automated tests run against a stand-in on this machine. Any other host is
  * refused, so a mistyped variable can't send the API keys somewhere else.
  */
 function apiOrigin(): string {
+  return testOriginOverride() ?? OFFICIAL_ORIGIN;
+}
+
+function testOriginOverride(): string | null {
   const override = read("STORYBLOCKS_API_ORIGIN");
-  if (!override) return OFFICIAL_ORIGIN;
+  if (!override) return null;
   if (!URL.canParse(override) || new URL(override).hostname !== "127.0.0.1") {
     throw new ApiError("not_configured", {
       detail: "STORYBLOCKS_API_ORIGIN is for tests and only accepts 127.0.0.1. Unset it",

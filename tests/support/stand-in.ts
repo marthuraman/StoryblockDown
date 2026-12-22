@@ -7,6 +7,7 @@ export const PUBLIC_KEY = "test_public_key";
 export const PRIVATE_KEY = "test_private_key";
 
 const VIDEOS = "/api/v2/videos";
+const PAGE_PREFIX = "/video/stock/";
 const CDN = "https://d2v9y0dukr6mq2.cloudfront.net/video";
 const MAX_LIFETIME_SECONDS = 36 * 60 * 60;
 
@@ -65,6 +66,17 @@ export class StoryblocksStandIn {
       body: text ? JSON.parse(text) : undefined,
     };
     this.received.push(received);
+
+    // Clip pages are public HTML: no signature, and the app only ever asks for this path.
+    if (pathname.startsWith(PAGE_PREFIX)) {
+      const { status, html } = pageFor(pathname);
+      if (this.fault?.delayMs) await new Promise((done) => setTimeout(done, this.fault?.delayMs));
+      response.writeHead(this.fault?.status ?? status, {
+        "Content-Type": "text/html; charset=utf-8",
+      });
+      response.end(this.fault?.body ?? html);
+      return;
+    }
 
     const { status, body } = respond(received);
     if (this.fault?.delayMs) await new Promise((done) => setTimeout(done, this.fault?.delayMs));
@@ -216,4 +228,95 @@ function success(body: unknown): Answer {
 
 function failure(status: number, errors: unknown): Answer {
   return { status, body: { errors } };
+}
+
+/** Serves the clip page the app reads when it has no Storyblocks API keys. */
+function pageFor(pathname: string): { status: number; html: string } {
+  const slug = decodeURIComponent(pathname.slice(PAGE_PREFIX.length).replace(/\/+$/, ""));
+
+  // Fixtures for the awkward shapes a real page can have.
+  if (slug.startsWith("blank-")) {
+    return {
+      status: 200,
+      html: "<!doctype html><html><head><title></title></head><body></body></html>",
+    };
+  }
+  if (slug.startsWith("no-preview-")) {
+    return { status: 200, html: noPreviewPage() };
+  }
+  if (slug.startsWith("embedded-")) {
+    return { status: 200, html: embeddedStatePage() };
+  }
+
+  const clip = library.find((candidate) => candidate.url_id === slug);
+  if (!clip) {
+    return { status: 404, html: "<!doctype html><html><body><p>Not found</p></body></html>" };
+  }
+  return { status: 200, html: clipPage(clip) };
+}
+
+/**
+ * A full clip page: share meta tags, JSON-LD structured data, and the JSON state
+ * the player renders from — the three sources the app reads, in that priority.
+ */
+function clipPage(clip: LibraryClip): string {
+  const preview = `${CDN}/preview/${clip.id}_720p.mp4`;
+  const thumbnail = `${CDN}/thumbnail/${clip.id}.jpg`;
+  const duration = `PT${clip.durationMs / 1000}S`;
+  const state = JSON.stringify({
+    stockItem: {
+      id: clip.id,
+      title: clip.title,
+      durationMs: clip.durationMs,
+      isEditorial: clip.is_editorial,
+      previewUrl: preview,
+      thumbnailUrl: thumbnail,
+    },
+  }).replaceAll("/", "\\/");
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>${clip.title} | Storyblocks</title>
+<meta property="og:title" content="${clip.title} | Storyblocks" />
+<meta property="og:image" content="${thumbnail}" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"${clip.title}","contentUrl":"${preview}","thumbnailUrl":"${thumbnail}","duration":"${duration}"}</script>
+</head>
+<body>
+<div id="player"></div>
+<script>window.__STATE__=${state};</script>
+</body>
+</html>`;
+}
+
+/** Only the embedded player state: no meta tags, no JSON-LD. */
+function embeddedStatePage(): string {
+  return `<!doctype html>
+<html lang="en">
+<head><title>Embedded preview only | Storyblocks</title></head>
+<body><script>window.__STATE__=${JSON.stringify({
+    stockItem: {
+      title: "Embedded preview only",
+      durationMs: 12_500,
+      isEditorial: true,
+      previewUrl: `${CDN}/preview/5550001_720p.mp4`,
+      thumbnailUrl: `${CDN}/thumbnail/5550001.jpg`,
+    },
+  }).replaceAll("/", "\\/")};</script></body>
+</html>`;
+}
+
+/** A page that identifies the clip but offers nothing to play or download. */
+function noPreviewPage(): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Template item | Storyblocks</title>
+<meta property="og:title" content="Template item | Storyblocks" />
+<meta property="og:image" content="${CDN}/thumbnail/9999999.jpg" />
+</head>
+<body><p>This item has no preview.</p></body>
+</html>`;
 }
