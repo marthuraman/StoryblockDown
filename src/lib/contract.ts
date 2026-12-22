@@ -19,11 +19,18 @@ export interface VideoFormat {
 
 export interface Video {
   id: number;
+  /** The clip's page slug, echoed back when a download needs the page again. */
+  slug: string;
   title: string;
   durationSeconds: number | null;
   thumbnailUrl: string | null;
   previewUrl: string | null;
   isEditorial: boolean;
+  /**
+   * False when the deployment runs without Storyblocks API keys: the file behind
+   * Download is then the watermarked preview, not a licensed original.
+   */
+  canDownloadOriginal: boolean;
   /** Never empty: a clip without a downloadable file is reported as an error instead. */
   formats: VideoFormat[];
 }

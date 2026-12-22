@@ -67,7 +67,7 @@ export function DownloadForm({ video, onSignedInChange }: Props) {
     if (saved && saved.reusableUntil > Date.now()) return saved.url;
 
     const { container, resolution } = format;
-    const body = { id: video.id, container, resolution };
+    const body = { id: video.id, container, resolution, slug: video.slug };
     const { url } = await callApi<DownloadResponse>("POST", "/api/download", body);
     links.current.set(selected, { url, reusableUntil: Date.now() + LINK_REUSE_MS });
     return url;
@@ -106,7 +106,7 @@ export function DownloadForm({ video, onSignedInChange }: Props) {
             className="mt-2 h-13 w-full rounded-xl border border-edge bg-field px-4 text-base"
           />
           <p id="access-key-hint" className="mt-2 text-sm text-muted">
-            Original files need a key from whoever runs this app.
+            Downloads need a key from whoever runs this app.
           </p>
         </div>
       )}
@@ -119,7 +119,7 @@ export function DownloadForm({ video, onSignedInChange }: Props) {
       >
         {preparing
           ? "Preparing download"
-          : `Download ${formatResolution(format.resolution)} ${format.container}`}
+          : `${video.canDownloadOriginal ? "Download" : "Download preview"} ${formatResolution(format.resolution)} ${format.container}`}
       </Button>
 
       <div className="mt-4">

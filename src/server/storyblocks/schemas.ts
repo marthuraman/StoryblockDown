@@ -47,15 +47,17 @@ export const batchSchema = z.object({
 
 export const downloadSchema = byFormat(z.string());
 
-export function toVideo(item: StockItem): Video {
+export function toVideo(item: StockItem, slug: string): Video {
   const previews = ["_720p", "_480p", "_360p", "_180p"].map((size) => item.preview_urls?.[size]);
   return {
     id: item.id,
+    slug,
     title: item.title,
     durationSeconds: item.durationMs ? item.durationMs / 1000 : (item.duration ?? null),
     thumbnailUrl: firstMediaUrl([item.thumbnail_url]),
     previewUrl: firstMediaUrl(previews),
     isEditorial: item.is_editorial === true,
+    canDownloadOriginal: true,
     formats: toFormats(item),
   };
 }

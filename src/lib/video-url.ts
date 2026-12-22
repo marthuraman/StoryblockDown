@@ -41,6 +41,14 @@ export function parseVideoUrl(input: string): ParsedLink {
   return { ok: true, slug };
 }
 
+/**
+ * Whether a value could be a clip slug from a pasted link: the same shape
+ * `parseVideoUrl` accepts, so a download request can name a clip page safely.
+ */
+export function isClipSlug(value: string): boolean {
+  return value.length <= 1000 && /^[a-z0-9][a-z0-9_-]*$/.test(value);
+}
+
 function toUrl(text: string): URL | null {
   try {
     return new URL(text.includes("://") ? text : `https://${text}`);

@@ -1,7 +1,10 @@
 import "server-only";
 import type { Container, Resolution, Video } from "@/lib/contract";
+import { isClipSlug } from "@/lib/video-url";
+import { storyblocksMode } from "@/server/config";
 import { ApiError } from "@/server/errors";
 import { callStoryblocks, type Caller } from "@/server/storyblocks/client";
+import { findVideoOnPage, getPreviewUrlOnPage } from "@/server/storyblocks/page";
 import {
   batchSchema,
   downloadSchema,
@@ -24,15 +27,18 @@ const BATCH_SIZE = 50;
 const MAX_BATCHES = 3;
 
 /**
- * Finds the clip behind a page link. The API has no lookup by link, so this tries the number at
- * the end of the link, then searches for the title and compares identifiers.
+ * Finds the clip behind a page link. With Storyblocks API keys configured the API has no lookup
+ * by link, so this tries the number at the end of the link, then searches for the title and
+ * compares identifiers. Without keys the clip's public page is read instead.
  */
 export async function findVideo(slug: string, user: string | null): Promise<Video> {
+  if (storyblocksMode() === "page") return findVideoOnPage(slug);
+
   const caller: Caller = { user, signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) };
   const item = (await findByNumber(slug, caller)) ?? (await findByTitle(slug, caller));
   if (!item) throw new ApiError("video_not_found");
 
-  const video = toVideo(item);
+  const video = toVideo(item, slug);
   if (video.formats.length === 0) throw new ApiError("no_formats");
   return video;
 }
@@ -40,7 +46,23 @@ export async function findVideo(slug: string, user: string | null): Promise<Vide
 /**
  * Asks Storyblocks for the licensed, full-quality file and returns its signed, short-lived link.
  * Every call can count against the account's download limit, so only call this on request.
+ * Without API keys there is no licensed endpoint: the link is the clip's public preview file.
  */
+export async function getDownloadLink(
+  id: number,
+  container: Container,
+  resolution: Resolution,
+  slug: string | undefined,
+  user: string,
+): Promise<string> {
+  if (storyblocksMode() === "page") {
+    if (!slug || !isClipSlug(slug)) throw new ApiError("invalid_request");
+    return getPreviewUrlOnPage(slug);
+  }
+  return getDownloadUrl(id, container, resolution, user);
+}
+
+/** Asks Storyblocks for the licensed, full-quality file's own signed link. */
 export async function getDownloadUrl(
   id: number,
   container: Container,

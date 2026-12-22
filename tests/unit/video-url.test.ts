@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseVideoUrl } from "@/lib/video-url";
+import { isClipSlug, parseVideoUrl } from "@/lib/video-url";
 
 // Links to real clips, covering every shape seen: numbers, short and long codes, codes with a
 // dash or underscore, and titles with runs of dashes.
@@ -71,5 +71,28 @@ describe("parseVideoUrl", () => {
 
   it("asks for a link when there is none", () => {
     expect(parseVideoUrl("  ")).toEqual({ ok: false, message: "Paste a Storyblocks video link." });
+  });
+});
+
+describe("isClipSlug", () => {
+  it.each(REAL_SLUGS)("accepts the shape parseVideoUrl produces: %s", (slug) => {
+    expect(isClipSlug(slug)).toBe(true);
+  });
+
+  it("accepts a slug after the paste helpers have lower-cased it", () => {
+    expect(isClipSlug("shallow-wave-timelapse-dpb2zsf")).toBe(true);
+  });
+
+  it.each([
+    "",
+    "UPPERCASE-SLUG",
+    "has spaces",
+    "slash/inside",
+    "dot.tld",
+    "../escape",
+    "-starts-with-dash",
+    `a${"b".repeat(1000)}`,
+  ])("rejects %o", (slug) => {
+    expect(isClipSlug(slug)).toBe(false);
   });
 });
