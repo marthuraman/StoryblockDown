@@ -60,6 +60,10 @@ export type ErrorCode =
   | "upstream_rate_limited"
   | "upstream_timeout"
   | "upstream_unavailable"
+  | "admin_sign_in_required"
+  | "admin_sign_in_failed"
+  | "admin_not_configured"
+  | "upload_unreadable"
   | "internal";
 
 export interface ErrorResponse {
