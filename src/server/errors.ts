@@ -55,6 +55,23 @@ const RESPONSES: Record<ErrorCode, { status: number; message: string }> = {
     status: 502,
     message: "Storyblocks isn’t responding properly right now. Try again in a minute.",
   },
+  admin_sign_in_required: {
+    status: 401,
+    message: "Sign in as the fundraiser admin to do this.",
+  },
+  admin_sign_in_failed: {
+    status: 401,
+    message: "Those credentials don’t match. Check them and try again.",
+  },
+  admin_not_configured: {
+    status: 503,
+    message:
+      "Admin sign-in isn’t set up. Set FUNDRAISER_ADMIN_PASSWORD and FUNDRAISER_SESSION_SECRET, or configure Supabase Auth.",
+  },
+  upload_unreadable: {
+    status: 422,
+    message: "We couldn’t read any transactions from that file. Try the bank’s CSV or Excel export.",
+  },
   internal: { status: 500, message: "Something broke on our side. Try again." },
 };
 
